@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Col, Row } from "react-bootstrap";
-import { useGifts } from "../hooks/useGiftlog.ts";
+import { useToasts } from "../components/toastContext";
+import { useGifts, useOccasions } from "../hooks/useGiftlog.ts";
 import type { GiftFilters } from "../types/giftlog.ts";
-import { STATUS_ORDER, formatKr } from "../utils/giftlog.ts";
+import { STATUS_ORDER, apiErrorMessage, formatKr, giftsAsText, sortGifts } from "../utils/giftlog.ts";
 import GiftSearchFilters from "../components/GiftSearchFilters";
 import GiftYearList from "../components/GiftYearList";
 
@@ -36,6 +37,8 @@ function GiftlogHistoryRoute() {
     const filters = Route.useSearch();
     const navigate = Route.useNavigate();
     const gifts = useGifts(filters);
+    const { data: occasions = [] } = useOccasions();
+    const { addToast } = useToasts();
 
     const changeFilters = (changes: Partial<GiftFilters>, options?: { replace?: boolean }) =>
         navigate({ search: (prev) => ({ ...prev, ...changes }), replace: options?.replace });
@@ -43,12 +46,31 @@ function GiftlogHistoryRoute() {
     const found = gifts.data ?? [];
     const total = found.reduce((sum, gift) => sum + (gift.price ?? 0), 0);
 
+    // Same order as the list. The clipboard needs https (or localhost)
+    const copyList = async () => {
+        try {
+            await navigator.clipboard.writeText(giftsAsText(sortGifts(found, occasions, true)));
+            addToast({
+                variant: "success",
+                title: "Kopiert",
+                message: `${found.length} ${found.length === 1 ? "gave" : "gaver"} kopiert til utklippstavlen`,
+            });
+        } catch (err) {
+            addToast({ variant: "danger", title: "Kopiering feilet", message: apiErrorMessage(err) });
+        }
+    };
+
     return (
         <>
             <Row>
                 <Col>
                     <h5 className="text-light">Søk i gaver</h5>
-                    <GiftSearchFilters filters={filters} onChange={changeFilters} />
+                    <GiftSearchFilters
+                        filters={filters}
+                        onChange={changeFilters}
+                        onCopy={copyList}
+                        canCopy={found.length > 0}
+                    />
                     {found.length > 0 && (
                         <p className="text-light small">
                             {found.length} {found.length === 1 ? "gave" : "gaver"} · {formatKr(total)}

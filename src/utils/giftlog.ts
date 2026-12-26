@@ -1,4 +1,4 @@
-import type { Gift, GiftStatus } from "../types/giftlog.ts";
+import type { Gift, GiftStatus, Occasion } from "../types/giftlog.ts";
 
 // Case-insensitive lookup, so "mamma" finds "Mamma"
 export function findByName<T extends { name: string }>(items: T[], name: string) {
@@ -91,3 +91,35 @@ export function occasionIcon(name: string) {
 
 // Whole kroner with Norwegian thousands separator, e.g. "1 200 kr"
 export const formatKr = (amount: number) => `${amount.toLocaleString("nb-NO")} kr`;
+
+export const joinNames = (persons: { name: string }[]) => persons.map((person) => person.name).join(", ");
+const compareNb = (a: string, b: string) => a.localeCompare(b, "nb");
+
+// The order the gift lists show. newestFirst (history): newest year and date first, ideas without a year last.
+// Then status, occasion, recipient and giver
+export function sortGifts(gifts: Gift[], occasions: Occasion[], newestFirst = false) {
+    const occasionName = (id: number | null) =>
+        occasions.find((occasion) => occasion.id === id)?.name ?? "Uten anledning";
+    return [...gifts].sort(
+        (a, b) =>
+            (newestFirst
+                ? (b.year ?? 0) - (a.year ?? 0) || (b.date_given ?? "").localeCompare(a.date_given ?? "")
+                : 0) ||
+            STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
+            compareNb(occasionName(a.occasion_id), occasionName(b.occasion_id)) ||
+            compareNb(joinNames(a.recipients), joinNames(b.recipients)) ||
+            compareNb(joinNames(a.givers), joinNames(b.givers))
+    );
+}
+
+// Plain text for sharing: who to and from, then title and description when there are any.
+// An empty line between the gifts
+export function giftsAsText(gifts: Gift[]) {
+    return gifts
+        .map((gift) =>
+            [`Til: ${joinNames(gift.recipients)}`, `Fra: ${joinNames(gift.givers)}`, gift.title, gift.description]
+                .filter(Boolean)
+                .join("\n")
+        )
+        .join("\n\n");
+}

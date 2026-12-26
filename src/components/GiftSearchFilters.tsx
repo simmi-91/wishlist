@@ -9,6 +9,9 @@ type GiftSearchFiltersProps = {
     filters: GiftFilters;
     // Only the changed filters; undefined removes one
     onChange: (changes: Partial<GiftFilters>, options?: { replace?: boolean }) => void;
+    // Copies the list below; disabled when there is nothing to copy
+    onCopy: () => void;
+    canCopy: boolean;
 };
 
 // Wait this long after the last key press before searching
@@ -16,7 +19,7 @@ const SEARCH_DELAY_MS = 300;
 
 const toNumber = (value: string) => (value ? Number(value) : undefined);
 
-function GiftSearchFilters({ filters, onChange }: GiftSearchFiltersProps) {
+function GiftSearchFilters({ filters, onChange, onCopy, canCopy }: GiftSearchFiltersProps) {
     const { data: years = [] } = useGiftYears();
     const { data: occasions = [] } = useOccasions();
     const { data: persons = [] } = usePersons();
@@ -142,10 +145,14 @@ function GiftSearchFilters({ filters, onChange }: GiftSearchFiltersProps) {
                         <option value="recipient">Til</option>
                     </Form.Select>
                 </Col>
-                <Col xs="auto">
+                <Col xs="auto" className="d-flex gap-2">
                     <Button variant="outline-light" disabled={!hasFilters} onClick={reset}>
                         <i className="bi bi-x-lg me-1"></i>
                         Nullstill
+                    </Button>
+                    <Button variant="outline-light" disabled={!canCopy} onClick={onCopy}>
+                        <i className="bi bi-clipboard me-1"></i>
+                        Kopier
                     </Button>
                 </Col>
             </Row>

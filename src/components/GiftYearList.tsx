@@ -4,8 +4,16 @@ import { Button } from "react-bootstrap";
 import { useToasts } from "./toastContext";
 import GiftEditModal from "./GiftEditModal";
 import { useDeleteGift, useMarkGiftGiven, useOccasions } from "../hooks/useGiftlog.ts";
-import type { Gift, GiftPerson } from "../types/giftlog.ts";
-import { STATUS_LABELS, STATUS_ORDER, apiErrorMessage, formatKr, occasionIcon, todayIso } from "../utils/giftlog.ts";
+import type { Gift } from "../types/giftlog.ts";
+import {
+    STATUS_LABELS,
+    apiErrorMessage,
+    formatKr,
+    joinNames,
+    occasionIcon,
+    sortGifts,
+    todayIso,
+} from "../utils/giftlog.ts";
 
 type GiftYearListProps = {
     gifts: Gift[];
@@ -16,8 +24,6 @@ type GiftYearListProps = {
     mode?: "given" | "pending" | "history";
 };
 
-const joinNames = (persons: GiftPerson[]) => persons.map((person) => person.name).join(", ");
-const compareNb = (a: string, b: string) => a.localeCompare(b, "nb");
 
 function GiftYearList({ gifts, isLoading, emptyText, mode = "given" }: GiftYearListProps) {
     const { addToast } = useToasts();
@@ -34,15 +40,7 @@ function GiftYearList({ gifts, isLoading, emptyText, mode = "given" }: GiftYearL
     const showStatus = mode === "pending" || (history && gifts.some((gift) => gift.status !== "given"));
     const showDate = mode !== "pending";
 
-    // History: newest year and date first (ideas without a year last). Then status, occasion, recipient and giver
-    const sortedGifts = [...gifts].sort(
-        (a, b) =>
-            (history ? (b.year ?? 0) - (a.year ?? 0) || (b.date_given ?? "").localeCompare(a.date_given ?? "") : 0) ||
-            STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
-            compareNb(occasionName(a.occasion_id), occasionName(b.occasion_id)) ||
-            compareNb(joinNames(a.recipients), joinNames(b.recipients)) ||
-            compareNb(joinNames(a.givers), joinNames(b.givers))
-    );
+    const sortedGifts = sortGifts(gifts, occasions, history);
 
     const handleDelete = async (gift: Gift) => {
         if (!confirm(`Slette «${gift.title ?? gift.description}»?`)) {
