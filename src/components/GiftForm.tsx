@@ -5,7 +5,7 @@ import { useToasts } from "./toastContext";
 import PersonPicker, { type PersonRef } from "./PersonPicker";
 import { useCreateGift, useGifts, useOccasions, usePersons, useResolveGiftRefs } from "../hooks/useGiftlog.ts";
 import type { Gift, GiftStatus, Person } from "../types/giftlog.ts";
-import { STATUS_LABELS, STATUS_ORDER, apiErrorMessage, findByName, todayIso } from "../utils/giftlog.ts";
+import { CHRISTMAS, STATUS_LABELS, STATUS_ORDER, apiErrorMessage, findByName, todayIso } from "../utils/giftlog.ts";
 
 type QuickChoice = {
     label: string;
@@ -17,27 +17,14 @@ const toRef = (person: Person): PersonRef => ({ id: person.id, name: person.name
 const joinNames = (refs: PersonRef[]) => refs.map((ref) => ref.name).join(", ");
 
 // Christmas mode: occasion, date and status are fixed, so only the people and the description are entered
-const CHRISTMAS = "Jul";
 const CHRISTMAS_TITLE = "Julegave"; // when no description is typed (chk_giftlog_gift_text)
-const CHRISTMAS_MODE_KEY = "giftlog.christmasMode";
 const FIRST_YEAR = 1990; // earliest year that can be chosen in Christmas mode
 
-// Remembered per browser, so a reload on Christmas Eve keeps the mode
-function readChristmasMode() {
-    try {
-        return localStorage.getItem(CHRISTMAS_MODE_KEY) === "1";
-    } catch {
-        return false;
-    }
-}
-
-function saveChristmasMode(on: boolean) {
-    try {
-        localStorage.setItem(CHRISTMAS_MODE_KEY, on ? "1" : "0");
-    } catch {
-        // Not stored; the mode still works until the page is reloaded
-    }
-}
+type GiftFormProps = {
+    // The page shows other lists in Christmas mode, so it owns the switch
+    christmas: boolean;
+    onChristmasChange: (on: boolean) => void;
+};
 
 // Per giver: the household persons they gave to in these gifts. The household gives to each other
 // too, so household givers count as well, but never as giving to themselves
@@ -58,7 +45,7 @@ function householdRecipientsByGiver(gifts: Gift[], isHousehold: (ref: PersonRef)
     return result;
 }
 
-function GiftForm() {
+function GiftForm({ christmas, onChristmasChange }: GiftFormProps) {
     const { addToast } = useToasts();
     const { data: persons = [] } = usePersons();
     const { data: occasions = [] } = useOccasions();
@@ -76,7 +63,6 @@ function GiftForm() {
     const [occasion, setOccasion] = useState("");
     const [date, setDate] = useState(todayIso());
     const [status, setStatus] = useState<GiftStatus>("given");
-    const [christmas, setChristmas] = useState(readChristmasMode);
     const thisYear = new Date().getFullYear();
     const [christmasYear, setChristmasYear] = useState(thisYear);
     const [editingYear, setEditingYear] = useState(false);
@@ -117,8 +103,7 @@ function GiftForm() {
     };
 
     const toggleChristmas = (on: boolean) => {
-        setChristmas(on);
-        saveChristmasMode(on);
+        onChristmasChange(on);
         applyDefaults(on);
     };
 
