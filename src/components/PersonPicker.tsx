@@ -75,7 +75,8 @@ function PersonPicker({ label, value, persons, onChange }: PersonPickerProps) {
                 ))}
                 <input
                     id={inputId}
-                    list={listId}
+                    // Only attach the list once something is typed, so it doesn't pop open on focus
+                    list={draft ? listId : undefined}
                     value={draft}
                     placeholder={value.length === 0 ? "Skriv navn" : ""}
                     className="border-0 bg-transparent flex-grow-1"
