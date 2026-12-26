@@ -8,7 +8,16 @@ import { useWishlist, useUpdateWishlistItem } from "../hooks/useWishlist";
 import { formatDateOnly, formatDateAndTime } from "../utils/formatDate";
 
 import Loading from "../features/Loading";
-import { Container, Row, Col, Card, Button } from "react-bootstrap";
+import { useState } from "react";
+import { Container, Row, Col, Card, Button, ButtonGroup } from "react-bootstrap";
+
+type StateFilter = "active" | "inactive" | "all";
+
+const STATE_FILTERS: { value: StateFilter; label: string }[] = [
+    { value: "active", label: "Active" },
+    { value: "inactive", label: "Inactive" },
+    { value: "all", label: "All" },
+];
 
 export const Route = createFileRoute("/preview")({
     component: () => (
@@ -20,7 +29,11 @@ export const Route = createFileRoute("/preview")({
 
 function PreviewRoute() {
     const { data: items, isLoading, isError, error } = useWishlist();
-    const sortedItems = items?.slice().sort((a, b) => b.active - a.active || b.id - a.id) ?? [];
+    const [stateFilter, setStateFilter] = useState<StateFilter>("active");
+    const sortedItems =
+        items
+            ?.filter((item) => stateFilter === "all" || item.active === (stateFilter === "active" ? 1 : 0))
+            .sort((a, b) => b.active - a.active || b.id - a.id) ?? [];
 
     const { addToast } = useToasts();
     const updateWish = useUpdateWishlistItem();
@@ -120,6 +133,17 @@ function PreviewRoute() {
             <Row className="text-center text-light p-2">
                 <Col className="">
                     <h1>Preview of wishes</h1>
+                    <ButtonGroup size="sm" aria-label="Show wishes">
+                        {STATE_FILTERS.map((filter) => (
+                            <Button
+                                key={filter.value}
+                                variant={stateFilter === filter.value ? "light" : "outline-light"}
+                                aria-pressed={stateFilter === filter.value}
+                                onClick={() => setStateFilter(filter.value)}>
+                                {filter.label}
+                            </Button>
+                        ))}
+                    </ButtonGroup>
                 </Col>
             </Row>
 
@@ -139,7 +163,9 @@ function PreviewRoute() {
                     {sortedItems.length > 0 ? (
                         sortedItems.map((item) => giftCard(item))
                     ) : (
-                        <p>No items yet.</p>
+                        <p className="text-light text-center">
+                            {stateFilter === "all" ? "No items yet." : `No ${stateFilter} wishes.`}
+                        </p>
                     )}
                 </Row>
             )}
